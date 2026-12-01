@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22428A">
+<meta name="robots" content="noindex">
+<title>Vérification d’un agent de sécurité</title>
+<style>
+:root{--bleu:#22428A;--orange:#EE6D26;--fond:#F2F2F7;--gris:#8E8E93;--err:#D70015;--ok:#248A3D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111;font-size:17px}
+header{background:var(--bleu);color:#fff;padding:18px;border-bottom:4px solid var(--orange);text-align:center}
+header h1{margin:0;font-size:20px}
+main{max-width:520px;margin:0 auto;padding:16px}
+.carte{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px}
+.etat{text-align:center;padding:18px;border-radius:14px;margin-bottom:14px;font-weight:700;font-size:20px}
+.etat.ok{background:#E3F6E8;color:var(--ok)}.etat.ko{background:#FDE7E5;color:var(--err)}
+.etat span{display:block;font-size:44px}
+.nom{font-size:24px;font-weight:700;text-align:center;margin:4px 0}
+.l{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #eee;font-size:15px}
+.l b{text-align:right}
+.s{font-size:13px;color:var(--gris);line-height:1.4}
+a{color:var(--bleu)}
+</style>
+</head>
+<body>
+<header><h1>Vérification d’un agent de sécurité</h1></header>
+<main id="main"><div class="carte"><p class="s">Vérification en cours…</p></div></main>
+<script>
+"use strict";
+const API='https://bjkdtilhbelbjdvkoqft.supabase.co/functions/v1/cefia-ops/';
+const t=new URLSearchParams(location.search).get('t')||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=d=>d?d.split('-').reverse().join('/'):'—';
+(async()=>{const m=document.getElementById('main');
+  try{const r=await fetch(API+'carte-verif',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t})});const j=await r.json();if(!r.ok)throw new Error(j.erreur||'Vérification impossible.');
+    m.innerHTML=`<div class="etat ${j.valide?'ok':'ko'}"><span>${j.valide?'✅':'⛔'}</span>${j.valide?'Agent en règle':'Agent NON en règle'}</div>
+    <div class="carte"><div class="s" style="text-align:center">${esc(j.societe)}</div><div class="nom">${esc(j.civilite)} ${esc(j.nom)}</div><div class="s" style="text-align:center">${esc(j.fonction)}</div>
+      <div class="l"><span>Carte professionnelle</span><b>${esc(j.cartePro||'non renseignée')}</b></div>
+      <div class="l"><span>Valable jusqu’au</span><b>${fd(j.carteProExp)}</b></div>
+      <div class="l"><span>Contrôle au CNAPS</span><b>${j.cnaps?`${esc(j.cnaps.statut)} (le ${fd(j.cnaps.le)})`:'non vérifiée'}</b></div>
+      <div class="l"><span>Employé actuellement</span><b>${j.actif?'oui':'non'}</b></div>
+      <div class="l"><span>Autorisation de l’entreprise</span><b>${esc(j.aut||'—')}</b></div>
+      ${j.tel?`<div class="l"><span>Poste de contrôle</span><b><a href="tel:${esc(j.tel.replace(/\s/g,''))}">${esc(j.tel)}</a></b></div>`:''}</div>
+    <p class="s">Informations délivrées par ${esc(j.societe)} le ${new Date(j.le).toLocaleString('fr-FR')}. Pour une vérification officielle, consultez l’annuaire public du CNAPS : <a href="https://espace-consultation.cnaps.interieur.gouv.fr/annuaire/app" target="_blank" rel="noopener">espace-consultation.cnaps.interieur.gouv.fr</a>.</p>`}
+  catch(e){m.innerHTML=`<div class="etat ko"><span>⛔</span>${esc(e.message)}</div><p class="s">Demandez à l’agent de régénérer sa carte numérique, ou contactez la société de sécurité.</p>`}})();
+</script>
+</body>
+</html>
