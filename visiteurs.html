@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22428A">
+<meta name="robots" content="noindex">
+<title>Annoncer un visiteur</title>
+<style>
+:root{--bleu:#22428A;--orange:#EE6D26;--fond:#F2F2F7;--gris:#8E8E93;--err:#D70015;--ok:#248A3D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111;font-size:17px}
+header{background:var(--bleu);color:#fff;padding:20px 18px 18px;border-bottom:4px solid var(--orange);text-align:center}
+header .soc{font-size:13px;opacity:.85;text-transform:uppercase;letter-spacing:.3px}
+header h1{margin:6px 0 2px;font-size:23px}
+header .site{font-size:15px;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:16px}
+.carte{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--gris);margin:12px 0 6px}
+input,textarea{width:100%;border:0;border-radius:10px;background:#F2F2F7;padding:12px;font-size:17px;font-family:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--bleu);color:#fff;font-size:18px;font-weight:600;padding:15px;margin-top:14px;cursor:pointer}
+.btn[disabled]{opacity:.5}
+.lig{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eee}
+.lig:first-child{border-top:0}
+.s{font-size:14px;color:var(--gris)}
+.pt{border:0;border-radius:16px;padding:6px 12px;font-size:14px;background:#FDE7E5;color:var(--err);cursor:pointer}
+.ok{color:var(--ok);font-weight:600;font-size:14px}
+.err{color:var(--err);font-weight:600;margin-top:10px}
+.info{font-size:13px;color:var(--gris);line-height:1.4}
+footer{text-align:center;font-size:12px;color:var(--gris);padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header><div class="soc" id="soc">Sécurité du site</div><h1>Annoncer un visiteur</h1><div class="site" id="site"></div></header>
+<main id="main"><div class="carte"><p class="info">Chargement…</p></div></main>
+<footer>Service fourni par Vigitek · Les annonces sont effacées automatiquement après la visite.</footer>
+<script>
+"use strict";
+const API='https://bjkdtilhbelbjdvkoqft.supabase.co/functions/v1/cefia-ops/';
+const code=new URLSearchParams(location.search).get('c')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),auj=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+let INFO=null;
+async function api(a,corps){let r;try{r=await fetch(API+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)})}catch(e){throw new Error('Connexion impossible : vérifiez votre connexion internet, puis réessayez.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||'Service momentanément indisponible.');return j}
+function rendre(msg){const l=INFO.annonces||[];
+  $('main').innerHTML=`${msg?`<div class="carte ok">✅ ${esc(msg)}</div>`:''}
+  <div class="carte"><h2>Nouveau visiteur</h2><p class="info">L’agent de sécurité du site verra votre annonce et accueillera le visiteur.</p>
+    <label>Nom et prénom du visiteur *</label><input id="nom" maxlength="80">
+    <label>Société</label><input id="soc2" maxlength="80">
+    <div class="g2"><div><label>Date *</label><input type="date" id="date" value="${auj()}" min="${auj()}"></div><div><label>Heure prévue</label><input type="time" id="heure"></div></div>
+    <label>Motif / personne visitée</label><input id="motif" maxlength="200" placeholder="ex. Réunion avec M. Martin, 3e étage">
+    <label>Immatriculation du véhicule (si parking)</label><input id="immat" maxlength="20">
+    <label>Annoncé par</label><input id="par" maxlength="80" placeholder="Votre nom">
+    <button class="btn" id="env" onclick="annoncer()">Annoncer le visiteur</button><div class="err" id="err"></div></div>
+  <div class="carte"><h2>Visiteurs annoncés (${l.length})</h2>${l.length?l.map(v=>`<div class="lig"><div><b>${esc(v.nom)}</b>${v.societe?' · '+esc(v.societe):''}<div class="s">${v.date.split('-').reverse().join('/')}${v.heure?' vers '+v.heure:''} · ${v.statut==='arrivé'?'<span class="ok">arrivé ✓</span>':v.statut==='annulé'?'annulé':'attendu'}</div></div>${v.statut==='attendu'?`<button class="pt" onclick="annuler('${v.id}')">Annuler</button>`:''}</div>`).join(''):'<p class="info">Aucun visiteur annoncé à venir.</p>'}</div>`}
+async function charger(msg){INFO=await api('visiteurs-info',{c:code});$('soc').textContent=INFO.societe;$('site').textContent=INFO.site;rendre(msg)}
+async function annoncer(){$('err').textContent='';const b=$('env');const v={c:code,nom:$('nom').value.trim(),societe:$('soc2').value.trim(),date:$('date').value,heure:$('heure').value,motif:$('motif').value.trim(),immat:$('immat').value.trim(),par:$('par').value.trim()};
+  if(!v.nom||!v.date)return $('err').textContent='Indiquez au moins le nom du visiteur et la date.';
+  b.disabled=true;b.textContent='Envoi…';try{await api('visiteur-annonce',v);await charger(`${v.nom} est annoncé pour le ${v.date.split('-').reverse().join('/')}.`)}catch(e){b.disabled=false;b.textContent='Annoncer le visiteur';$('err').textContent=e.message}}
+async function annuler(id){if(!confirm('Annuler cette visite ?'))return;try{await api('visiteur-annuler',{c:code,id});await charger('Visite annulée.')}catch(e){alert(e.message)}}
+(async()=>{if(!code){$('main').innerHTML='<div class="carte"><p>Lien incomplet. Utilisez le lien fourni par votre prestataire de sécurité.</p></div>';return}
+  try{await charger()}catch(e){$('main').innerHTML=`<div class="carte"><p class="err">${esc(e.message)}</p></div>`}})();
+</script>
+</body>
+</html>
