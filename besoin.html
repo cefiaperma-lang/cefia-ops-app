@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22428A">
+<meta name="robots" content="noindex">
+<title>Besoin de l’agent de sécurité ?</title>
+<style>
+:root{--bleu:#22428A;--orange:#EE6D26;--fond:#F2F2F7;--gris:#8E8E93;--err:#D70015;--ok:#248A3D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111;font-size:17px}
+header{background:var(--bleu);color:#fff;padding:20px 18px 18px;border-bottom:4px solid var(--orange);text-align:center}
+header .soc{font-size:13px;opacity:.85;letter-spacing:.3px;text-transform:uppercase}
+header h1{margin:6px 0 2px;font-size:23px}
+header .site{font-size:15px;opacity:.9}
+main{max-width:520px;margin:0 auto;padding:16px}
+.carte{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+.motifs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.motifs button{border:2px solid transparent;background:#E8ECF6;color:var(--bleu);border-radius:14px;padding:16px 6px;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.motifs button span{font-size:28px}
+.motifs button.actif{border-color:var(--bleu);background:#fff}
+.motifs button.urg{background:#FDE7E5;color:var(--err)}
+.motifs button.urg.actif{border-color:var(--err);background:#fff}
+label{display:block;font-size:13px;color:var(--gris);margin:12px 0 6px}
+textarea,input{width:100%;border:0;border-radius:10px;background:#F2F2F7;padding:12px;font-size:17px;font-family:inherit}
+textarea{min-height:96px}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--bleu);color:#fff;font-size:18px;font-weight:600;padding:15px;margin-top:14px;cursor:pointer;text-align:center;text-decoration:none}
+.btn.sec{background:#E8ECF6;color:var(--bleu)}
+.btn[disabled]{opacity:.5}
+.info{font-size:13px;color:var(--gris);line-height:1.4}
+.danger{background:#FDE7E5;color:var(--err);border-radius:12px;padding:12px;font-size:15px;font-weight:600;margin-bottom:14px;display:none}
+.merci{text-align:center}.merci div{font-size:56px}
+.erreur{color:var(--err);font-weight:600;margin-top:10px}
+footer{text-align:center;font-size:12px;color:var(--gris);padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header><div class="soc" id="soc">Sécurité du site</div><h1>Besoin de l’agent&nbsp;?</h1><div class="site" id="site"></div></header>
+<main id="main"><div class="carte"><p class="info">Chargement…</p></div></main>
+<footer>Service fourni par Vigitek · Aucune donnée n’est conservée en dehors de votre demande.</footer>
+<script>
+"use strict";
+const API='https://bjkdtilhbelbjdvkoqft.supabase.co/functions/v1/cefia-ops/';
+const code=new URLSearchParams(location.search).get('c')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let INFO=null,MOTIF='';
+async function api(a,corps){let r;try{r=await fetch(API+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)})}catch(e){throw new Error('Connexion impossible : vérifiez que votre téléphone est connecté à internet, puis réessayez.')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||'Service momentanément indisponible.');return j}
+function choisir(m){MOTIF=m;document.querySelectorAll('.motifs button').forEach(b=>b.classList.toggle('actif',b.dataset.m===m));$('danger').style.display=m==='urgence'?'block':'none';$('txt').placeholder=m==='acces'?'Ex. Porte du parking B bloquée, je dois sortir.':m==='probleme'?'Ex. Fuite d’eau au 2e étage près de l’ascenseur.':m==='urgence'?'Où êtes-vous ? Que se passe-t-il ?':'Votre demande…'}
+function formulaire(){
+  $('main').innerHTML=`<div class="carte"><b>Que se passe-t-il ?</b><p class="info">Votre demande est transmise immédiatement à l’agent de sécurité présent et au poste de contrôle.</p>
+    <div class="motifs">
+      <button data-m="acces" onclick="choisir('acces')"><span>🚪</span>Ouverture / accès</button>
+      <button data-m="probleme" onclick="choisir('probleme')"><span>⚠️</span>Signaler un problème</button>
+      <button data-m="urgence" class="urg" onclick="choisir('urgence')"><span>🚨</span>Urgence</button>
+      <button data-m="autre" onclick="choisir('autre')"><span>💬</span>Autre demande</button>
+    </div></div>
+    <div class="danger" id="danger">En cas de danger immédiat pour une personne, appelez d’abord le 112.</div>
+    <div class="carte"><label for="txt">Votre message (lieu précis, ce que vous voyez)</label><textarea id="txt" maxlength="1000"></textarea>
+      <label for="nom">Votre nom (facultatif)</label><input id="nom" maxlength="80" autocomplete="name">
+      <label for="tel">Votre téléphone, pour être rappelé (facultatif)</label><input id="tel" type="tel" maxlength="40" autocomplete="tel">
+      <button class="btn" id="env" onclick="envoyer()">Envoyer à l’agent</button><div class="erreur" id="err"></div></div>
+    ${INFO.tel?`<a class="btn sec" href="tel:${esc(INFO.tel.replace(/\s/g,''))}">📞 Appeler le poste de contrôle</a>`:''}`}
+async function envoyer(){$('err').textContent='';if(!MOTIF)return $('err').textContent='Choisissez le type de demande.';
+  const texte=$('txt').value.trim();if(!texte&&MOTIF!=='urgence')return $('err').textContent='Décrivez votre demande en quelques mots.';
+  const b=$('env');b.disabled=true;b.textContent='Envoi…';
+  try{const r=await api('signal',{c:code,motif:MOTIF,texte,nom:$('nom').value.trim(),contact:$('tel').value.trim()});
+    $('main').innerHTML=`<div class="carte merci"><div>✅</div><h2>Demande transmise</h2><p>${r.agents?'L’agent de sécurité et le poste de contrôle sont prévenus.':'Le poste de contrôle est prévenu.'} Restez à proximité si possible.</p>${INFO.tel?`<a class="btn sec" href="tel:${esc(INFO.tel.replace(/\s/g,''))}">📞 Appeler le poste de contrôle</a>`:''}<button class="btn" onclick="formulaire()">Nouvelle demande</button></div>`}
+  catch(e){b.disabled=false;b.textContent='Envoyer à l’agent';$('err').textContent=e.message}}
+(async()=>{if(!code){$('main').innerHTML='<div class="carte"><p>Ce lien est incomplet. Scannez à nouveau le QR code affiché sur le site.</p></div>';return}
+  try{INFO=await api('signal-info',{c:code});$('soc').textContent=INFO.societe;$('site').textContent=INFO.site;document.title=`Besoin de l’agent ? – ${INFO.site}`;formulaire()}
+  catch(e){$('main').innerHTML=`<div class="carte"><p class="erreur">${esc(e.message)}</p><p class="info">Si le problème persiste, prévenez l’accueil ou le gardien.</p></div>`}})();
+</script>
+</body>
+</html>
