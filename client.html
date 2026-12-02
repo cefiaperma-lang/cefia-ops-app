@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22428A">
+<meta name="robots" content="noindex">
+<title>Espace client – sécurité de votre site</title>
+<style>
+:root{--bleu:#22428A;--orange:#EE6D26;--fond:#F2F2F7;--gris:#8E8E93;--err:#D70015;--ok:#248A3D;--warn:#C93400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#111;font-size:16px}
+header{background:var(--bleu);color:#fff;padding:16px 18px;border-bottom:4px solid var(--orange)}
+header h1{margin:0;font-size:20px}header .s{color:#dfe6f5;font-size:13px;margin-top:2px}
+main{max-width:760px;margin:0 auto;padding:14px}
+.carte{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px}
+.carte h2{margin:0 0 10px;font-size:18px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--fond);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px;color:var(--bleu)}.stat span{font-size:13px;color:var(--gris)}
+ul{list-style:none;margin:0;padding:0}li{padding:10px 0;border-top:1px solid #eee}li:first-child{border-top:0}
+.t{font-weight:600}.s{font-size:13px;color:var(--gris);line-height:1.4}
+.p{display:inline-block;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:600;background:#E8F0FE;color:var(--bleu)}.p.imp{background:#FFF0E5;color:var(--warn)}.p.urg{background:#FDE7E5;color:var(--err)}
+.txt{white-space:pre-wrap;margin-top:4px;font-size:15px}
+.filtres{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.filtres button{border:1px solid #d5dbe8;background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer}.filtres button.a{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+textarea,input{width:100%;font:inherit;padding:10px;border:1px solid #d5dbe8;border-radius:10px;margin:4px 0 10px}
+.btn{border:0;border-radius:12px;background:var(--bleu);color:#fff;padding:12px 16px;font-weight:600;font-size:16px;cursor:pointer;width:100%}
+.ok{background:#E3F6E8;color:var(--ok);padding:12px;border-radius:12px;font-weight:600}.err{background:#FDE7E5;color:var(--err);padding:12px;border-radius:12px}
+a{color:var(--bleu)}
+</style>
+</head>
+<body>
+<header><h1 id="titre">Espace client</h1><div class="s" id="sous">Chargement…</div></header>
+<main id="main"><div class="carte"><p class="s">Chargement de votre espace…</p></div></main>
+<script>
+"use strict";
+const API='https://bjkdtilhbelbjdvkoqft.supabase.co/functions/v1/cefia-ops/';
+const t=new URLSearchParams(location.search).get('t')||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fDH=ts=>new Date(ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const fJ=d=>d.split('-').reverse().slice(0,2).join('/');
+const TYPES={ronde:'Ronde',incident:'Incident',visiteur:'Visiteur',appel:'Appel',livraison:'Livraison',alarme:'Alarme',consigne:'Consigne',passation:'Passation',autre:'Autre',cle:'Clés / badges',vehicule:'Véhicule',pds:'Prise de service',fds:'Fin de service',verif:'Vérification',patrouille:'Patrouille'};
+let D=null,FILTRE='tous';
+async function api(action,corps){let r;try{r=await fetch(API+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)})}catch(e){throw new Error('Connexion impossible. Vérifiez votre accès à Internet.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||'Service momentanément indisponible.');return j}
+function rendre(){const m=document.getElementById('main'),x=D;
+  const mc=x.mc.filter(e=>FILTRE==='tous'||(FILTRE==='imp'?['important','urgent'].includes(e.grav):FILTRE==='presence'?['pds','fds'].includes(e.type):e.type===FILTRE));
+  const types=[...new Set(x.mc.map(e=>e.type))].filter(k=>!['pds','fds'].includes(k));
+  m.innerHTML=`<div class="carte"><h2>👮 Présence en ce moment</h2>${x.enService.length?`<ul>${x.enService.map(a=>`<li><span class="t">🟢 ${esc(a.agent)}</span> <span class="s">en service depuis ${fDH(a.depuis)}</span></li>`).join('')}</ul>`:'<p class="s">Aucun agent en service sur votre site en ce moment.</p>'}
+    ${x.prevu.length?`<h2 style="margin-top:14px">📅 Prévu aujourd’hui et demain</h2><ul>${x.prevu.map(v=>`<li><span class="t">${fJ(v.date)} · ${esc(v.debut)} → ${esc(v.fin)}</span> <span class="s">${esc(v.agent)}</span></li>`).join('')}</ul>`:''}</div>
+  <div class="carte"><h2>📊 Ce mois-ci</h2><div class="grille"><div class="stat"><b>${String(x.stats.heuresMois).replace('.',',')} h</b><span>de présence</span></div><div class="stat"><b>${x.stats.rondes}</b><span>ronde(s) (30 j)</span></div><div class="stat"><b>${x.stats.incidents}</b><span>incident(s) / alarme(s) (30 j)</span></div><div class="stat"><b>${x.stats.entrees}</b><span>entrées de main courante (30 j)</span></div></div></div>
+  <div class="carte"><h2>📒 Main courante (30 derniers jours)</h2><div class="filtres">${[['tous','Tout'],['imp','Importants'],...types.map(k=>[k,TYPES[k]||k]),['presence','Présence']].map(([k,l])=>`<button class="${k===FILTRE?'a':''}" onclick="FILTRE='${k}';rendre()">${esc(l)}</button>`).join('')}</div>
+    <ul>${mc.map(e=>`<li><div><span class="p ${e.grav==='urgent'?'urg':e.grav==='important'?'imp':''}">${esc(TYPES[e.type]||e.type)}${e.sousType?' · '+esc(e.sousType):''}</span> <span class="s">${fDH(e.ts)} · ${esc(e.auteur)}</span></div><div class="txt">${esc(e.texte)}</div></li>`).join('')||'<li class="s">Aucune entrée.</li>'}</ul></div>
+  <div class="carte"><h2>✉️ Nous écrire</h2><p class="s">Votre demande est transmise immédiatement à notre poste de contrôle. Pour une urgence, appelez${x.societe.tel?` le <a href="tel:${esc(x.societe.tel.replace(/\s/g,''))}">${esc(x.societe.tel)}</a>`:' votre interlocuteur'}.</p>
+    <input id="dNom" placeholder="Votre nom (facultatif)"><textarea id="dTxt" rows="4" placeholder="Votre demande : consigne, accès, remarque…"></textarea><button class="btn" id="dBtn" onclick="envoyer()">Envoyer la demande</button><div id="dRes" style="margin-top:10px"></div></div>
+  <p class="s" style="text-align:center">Mis à jour le ${new Date(x.le).toLocaleString('fr-FR')} · ${esc(x.societe.nom)}${x.societe.email?` · <a href="mailto:${esc(x.societe.email)}">${esc(x.societe.email)}</a>`:''}</p>`}
+async function charger(){try{D=await api('client-info',{t});document.getElementById('titre').textContent=D.site.nom;document.getElementById('sous').textContent=`${D.site.adresse?D.site.adresse+' · ':''}Prestation de sécurité ${D.societe.nom}`;document.title='Espace client – '+D.site.nom;
+    if(!document.getElementById('dTxt')||!document.getElementById('dTxt').value)rendre()}
+  catch(e){if(!D){document.getElementById('sous').textContent='';document.getElementById('main').innerHTML=`<div class="err">⛔ ${esc(e.message)}</div>`}}}
+async function envoyer(){const b=document.getElementById('dBtn'),r=document.getElementById('dRes');b.disabled=true;b.textContent='Envoi…';
+  try{await api('client-demande',{t,texte:document.getElementById('dTxt').value,nom:document.getElementById('dNom').value});r.innerHTML='<div class="ok">✓ Demande transmise à notre poste de contrôle.</div>';document.getElementById('dTxt').value=''}
+  catch(e){r.innerHTML=`<div class="err">${esc(e.message)}</div>`}b.disabled=false;b.textContent='Envoyer la demande'}
+charger();setInterval(charger,120000);
+</script>
+</body>
+</html>
